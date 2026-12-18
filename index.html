@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>Domus · Walk through in 3D</title>
+    <style>
+      :root {
+        font: 15px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+        color: white;
+        background: #242427;
+        -webkit-font-smoothing: antialiased;
+        --ink: #19191c;
+        --line: rgba(20, 20, 30, 0.1);
+        --shine: inset 0 1px 0 #ffffffb0, inset 0 0 0 0.85px #ffffff85, 0 4px 18px #15151a15, 0 1px 3px #15151a10;
+      }
+      * { box-sizing: border-box; }
+      body, h1, h2, p { margin: 0; }
+      body { overflow: hidden; }
+      [hidden], body.presenting :is(header, footer, .tools, #tip), body.presenting::after { display: none !important; }
+      canvas, body::after { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+      canvas:active { cursor: grabbing; }
+      body::after { content: ""; pointer-events: none; background: linear-gradient(#11131869, transparent 20%, transparent 69%, #101118a6); z-index: 1; }
+      #fade { position: fixed; inset: 0; background: #16130f; opacity: 0; pointer-events: none; transition: opacity 0.28s ease; z-index: 1; }
+      #fade.on { opacity: 1; }
+      header, footer, .tools, #tip, #loading, aside { position: fixed; z-index: 2; }
+      header, footer { left: 3%; right: 3%; display: flex; align-items: center; justify-content: space-between; pointer-events: none; gap: 18px; }
+      header { top: max(24px, env(safe-area-inset-top)); }
+      footer { bottom: max(28px, env(safe-area-inset-bottom)); align-items: flex-end; }
+      button, nav, a { pointer-events: auto; }
+      button, a { font: inherit; color: inherit; cursor: pointer; border: 0; text-decoration: none; background: none; touch-action: manipulation; }
+      button:focus-visible, a:focus-visible { outline: 3px solid #007aff; outline-offset: 2px; }
+      button, nav, .side, .brand { display: flex; align-items: center; gap: 9px; }
+      button { padding: 12px 18px; border-radius: 32px; font-size: 14px; letter-spacing: -0.015em; font-weight: 550; justify-content: center; transition: background 0.18s, transform 0.18s; }
+      button:active { transform: scale(0.97); }
+      .brand { font-size: clamp(20px, 2vw, 29px); font-weight: 600; letter-spacing: -0.052em; text-shadow: 0 2px 14px #0005; }
+      svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+      .brand svg { width: 37px; height: 37px; stroke-width: 1.6; }
+      body:has(#panel:not([hidden])) :is(.tools, header nav, footer nav) { visibility: hidden; }
+      .glass, .solid, aside, #tip {
+        color: var(--ink);
+        background: linear-gradient(145deg, #ffffff70, #ffffff22), rgba(244, 244, 247, 0.43);
+        -webkit-backdrop-filter: blur(28px) saturate(135%);
+        backdrop-filter: blur(28px) saturate(135%);
+        box-shadow: var(--shine);
+        border-radius: 40px;
+      }
+      .solid { background: rgba(255, 255, 255, 0.88); }
+      .glass:hover:not(nav, .tools), .solid:hover { background: #fffffff5; }
+      header nav button, #play { height: 46px; }
+      #play { padding: 0 22px; }
+      .mode { padding: 5px; gap: 3px; }
+      .mode button { padding: 10px 14px; }
+      .mode button:hover, .tools button:hover { background: #ffffff65; }
+      .mode button.on { background: #fffffff0; box-shadow: 0 1px 5px #0001, inset 0 1px 0 white; }
+      .tools { right: 3%; top: 48%; display: grid; transform: translateY(-50%); gap: 2px; padding: 5px; }
+      .tools button { padding: 11px; }
+      .tools svg { width: 20px; height: 20px; }
+      footer > div { text-shadow: 0 1px 12px #0007; }
+      h1 { font-size: clamp(27px, 3vw, 47px); line-height: 1.08; letter-spacing: -0.048em; text-wrap: balance; max-width: 54vw; font-weight: 600; }
+      small { display: block; font-weight: 600; font-size: 13px; letter-spacing: -0.01em; }
+      #eyebrow { margin-bottom: 7px; opacity: 0.9; }
+      #hint { margin-top: 10px; font-size: 13px; opacity: 0.9; }
+      aside {
+        right: 18px; top: 18px; bottom: 18px; width: min(392px, calc(100% - 36px)); z-index: 5; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+        border-radius: 30px; padding: 18px 16px 24px;
+        background: linear-gradient(148deg, #ffffff63, #ffffff20 50%, #ffffff43), rgba(242, 243, 247, 0.59);
+        -webkit-backdrop-filter: blur(42px) saturate(115%);
+        backdrop-filter: blur(42px) saturate(115%);
+        box-shadow: var(--shine), 0 18px 64px #11121e24;
+        animation: open 0.23s ease-out;
+      }
+      @keyframes open { from { opacity: 0; transform: translateX(14px) scale(0.985); } }
+      aside::-webkit-scrollbar { display: none; }
+      aside .side { justify-content: space-between; margin: 0 2px 6px 10px; }
+      aside h2 { font-size: 26px; letter-spacing: -0.044em; font-weight: 650; }
+      aside #close { background: #fff8; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+      aside #close svg { width: 17px; height: 17px; stroke-width: 2.2; }
+      aside #close:hover { background: white; }
+      aside small { font-size: 14px; color: #404044; margin: 21px 10px 8px; letter-spacing: -0.012em; }
+      aside small:not(:first-of-type) { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 16px; }
+      aside section > button, aside a {
+        display: flex; align-items: center; justify-content: flex-start; font-size: 15px; font-weight: 500; line-height: 1.27; letter-spacing: -0.018em;
+        text-align: left; gap: 13px; border-radius: 15px; width: 100%; padding: 9px 11px;
+      }
+      aside section > button[data-current], aside section > button:hover, aside a:hover { background: #ffffff75; }
+      aside section > button[data-current] { box-shadow: inset 0 0 0 1px #ffffff55; }
+      .no { font-size: 12px; font-weight: 550; display: grid; place-items: center; flex: none; width: 29px; height: 29px; border-radius: 10px; background: #ffffff61; color: #39393e; box-shadow: inset 0 0.75px 0 #ffffff70; font-variant-numeric: tabular-nums; }
+      aside button[data-current] .no { background: #ffffffeb; color: #17171a; }
+      aside em { display: block; font-weight: 450; font-size: 12px; font-style: normal; opacity: 0.72; margin-top: 2px; }
+      .thumb { width: 54px; height: 54px; border-radius: 11px; object-fit: cover; flex: none; box-shadow: inset 0 0 0 1px #0001; background: #0f3a66; }
+      aside p { line-height: 1.5; font-size: 14px; padding: 8px 10px; }
+      aside p a { display: inline; padding: 0; text-decoration: underline; font: inherit; }
+      #loading { inset: 0; z-index: 7; background: #1c1c1e; display: grid; align-content: center; justify-content: center; text-align: center; padding: 25px; }
+      #loading small { font-size: 26px; letter-spacing: -0.04em; }
+      #message { font-size: 15px; opacity: 0.8; margin-top: 9px; }
+      #loading a { margin-top: 18px; text-decoration: underline; }
+      #sheet { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: #0b2c4e; overflow: auto; }
+      #sheet img { display: block; width: 100%; min-height: 100%; object-fit: contain; cursor: zoom-in; }
+      #sheet.zoom img { width: 220%; max-width: none; cursor: zoom-out; }
+      #sheet form { position: fixed; top: max(20px, env(safe-area-inset-top)); left: 3%; right: 3%; display: flex; justify-content: space-between; pointer-events: none; }
+      @media (max-width: 940px) {
+        header { top: max(16px, env(safe-area-inset-top)); }
+        .brand svg { width: 32px; height: 32px; }
+        header nav button span, .mode span { display: none; }
+        header nav button { padding: 12px; height: 43px; }
+        .mode button, .tools button { padding: 10px; }
+        footer { flex-direction: column; align-items: start; bottom: max(18px, env(safe-area-inset-bottom)); gap: 14px; }
+        footer > nav { width: 100%; justify-content: space-between; }
+        #play { padding: 0 16px; white-space: nowrap; }
+        h1 { max-width: 91vw; }
+        #hint { font-size: 12px; }
+        .brand { font-size: 17px; }
+        header nav { gap: 5px; }
+        aside { top: 10px; right: 10px; bottom: 10px; width: min(398px, calc(100% - 20px)); padding: 16px 11px; }
+      }
+      @media (max-width: 940px) and (orientation: portrait) { .tools { top: 76px; transform: none; grid-auto-flow: column; } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene" tabindex="0" aria-label="Interactive walkthrough of the house. Drag to look around; press the up arrow to walk forward to the next stop."></canvas>
+    <div id="fade"></div>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 48 44"><path d="M2 40h44M9 40V20h20v20M5 20V8h28v12M33 8h9v32M14 26h10v8H14zM10 12h18v5H10z" /></svg>Domus
+      </div>
+      <nav>
+        <a id="photos" class="glass" href="photos.html" title="Rendered photographs" style="display: flex; align-items: center; gap: 9px; height: 46px; padding: 12px 18px; font-size: 14px; font-weight: 550; letter-spacing: -0.015em">
+          <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z" /><circle cx="12" cy="13" r="4" /></svg><span>Photos</span>
+        </a>
+        <button id="plans" class="glass" title="Floor plans and elevation" aria-label="Blueprints">
+          <svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 10h8v10M11 14h10M15 4v6" /></svg><span>Blueprints</span>
+        </button>
+        <button id="home" class="glass" title="See the whole house from above" aria-label="Overview">
+          <svg viewBox="0 0 24 24"><path d="m2 9 10-6 10 6-10 6zM2 14l10 6 10-6" /></svg><span>Overview</span>
+        </button>
+        <button id="menu" class="solid" aria-label="Rooms" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg><span>Rooms</span>
+        </button>
+      </nav>
+    </header>
+    <div class="tools glass">
+      <button id="plus" aria-label="Step forward" title="Step forward"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg></button>
+      <button id="minus" aria-label="Step back" title="Step back"><svg viewBox="0 0 24 24"><path d="M4 12h16" /></svg></button>
+      <button id="help" aria-label="Controls and credits" title="Controls and credits">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 3h.01" /></svg>
+      </button>
+    </div>
+    <footer>
+      <div>
+        <small id="eyebrow">Outside</small>
+        <h1 id="name">Street view</h1>
+        <p id="hint">Drag to look around · Click a ring on the floor to walk there</p>
+      </div>
+      <nav>
+        <nav class="glass mode">
+          <button id="walk" class="on" title="Walk at eye level" aria-label="Walk">
+            <svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2" /><path d="m5 13 3-4 5-1-2 6 4 2 1 5m-5-7-2 4-4 3m8-13 3 4 4 1" /></svg><span>Walk</span>
+          </button>
+          <button id="orbit" title="Circle the house from outside" aria-label="Orbit">
+            <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-30 12 12)" /><circle cx="12" cy="12" r="2" /></svg><span>Orbit</span>
+          </button>
+        </nav>
+        <button id="play" class="solid"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor" /></svg><span>Start tour</span></button>
+      </nav>
+    </footer>
+    <aside id="panel" hidden>
+      <div class="side">
+        <h2 id="heading">Rooms</h2>
+        <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg></button>
+      </div>
+      <section id="places"></section>
+      <section id="drawings">
+        <small>Blueprints</small>
+        <button data-sheet="blueprint/ground-floor.svg"><img class="thumb" src="blueprint/ground-floor.svg" alt="" /><span>Ground floor plan<em>Living, dining, kitchen, guest suite</em></span></button>
+        <button data-sheet="blueprint/first-floor.svg"><img class="thumb" src="blueprint/first-floor.svg" alt="" /><span>First floor plan<em>Family lounge, master suite, two bedrooms</em></span></button>
+        <button data-sheet="blueprint/street-elevation.svg"><img class="thumb" src="blueprint/street-elevation.svg" alt="" /><span>Street elevation<em>Levels and overall size</em></span></button>
+        <button data-sheet="img/plan_ground.jpg"><img class="thumb" src="img/plan_ground-s.jpg" alt="" /><span>Ground floor from above<em>Furnished, floor above removed</em></span></button>
+        <button data-sheet="img/plan_first.jpg"><img class="thumb" src="img/plan_first-s.jpg" alt="" /><span>First floor from above<em>Furnished, roof removed</em></span></button>
+        <small>More</small>
+        <a href="photos.html">All rendered photographs</a>
+        <a href="photos.html#finishes">Materials and finishes</a>
+      </section>
+      <section id="instructions" hidden>
+        <small>Getting around</small>
+        <p>Drag to look around; scroll or pinch to zoom. White rings on the floor mark where you can go next: click one, or press the up arrow (or W) to walk to the one ahead of you and the down arrow to step back. The left and right arrows turn you.</p>
+        <p>The front door stands open: follow the rings up the steps and in, and take the stair the same way. Rooms lists every space and takes you straight there.</p>
+        <p>Overview and Orbit show the whole house from outside: drag to circle it and scroll to zoom. Start tour visits each room in turn; press Space to pause. Press P to hide the controls.</p>
+        <small>About this model</small>
+        <p>The house was modelled from scratch in Blender. Every place you can stand is a full 360° image computed with the Cycles path tracer, so reflections, glass and soft shadows are physically simulated; the 3D model you glide through between stops carries the same lighting baked into its surfaces. This is a design study, not a construction drawing.</p>
+        <p>Sky, scanned materials and plants are CC0 assets from <a href="https://polyhaven.com/">Poly Haven</a>.</p>
+      </section>
+    </aside>
+    <dialog id="sheet" aria-label="Drawing">
+      <img alt="" />
+      <form method="dialog"><button class="solid">Close</button><a class="solid" id="sheetDownload" download style="padding: 12px 18px; border-radius: 32px; font-size: 14px; font-weight: 550; pointer-events: auto">Download</a></form>
+    </dialog>
+    <div id="loading">
+      <small>Domus</small>
+      <div id="message">Preparing the 3D house…</div>
+      <a href="photos.html" hidden>Open the photographs instead</a>
+    </div>
+    <script type="module" src="tour.js"></script>
+  </body>
+</html>

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Domus · Photographs</title>
+    <meta name="description" content="Renders, floor plans and finishes for a four-bedroom, two-storey family house." />
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Albert+Sans:wght@300;400;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --paper: #f2ede3;
+        --ink: #1a1815;
+        --soft: #6d665b;
+        --clay: #b2522b;
+        --blue: #0f3a66;
+        --line: #1a181522;
+        --pad: clamp(1.1rem, 4vw, 4.5rem);
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 300 1.05rem/1.65 "Albert Sans", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before { /* paper grain */
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+        opacity: 0.07;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+        mix-blend-mode: multiply;
+      }
+      img { display: block; width: 100%; height: auto; }
+      h1, h2 { font-family: "Gloock", serif; font-weight: 400; margin: 0; letter-spacing: -0.01em; }
+      .mono { font: 500 0.72rem/1.4 "DM Mono", monospace; letter-spacing: 0.16em; text-transform: uppercase; }
+      a { color: inherit; }
+      :focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        padding: 1.2rem var(--pad);
+      }
+      header nav { display: flex; gap: clamp(0.8rem, 2.5vw, 2.2rem); flex-wrap: wrap; }
+      header a { text-decoration: none; }
+      header a:hover { color: var(--clay); }
+
+      /* ---- opening spread: the title sits over a day-to-dusk comparison */
+      .open { position: relative; padding: 0 var(--pad); }
+      .open h1 {
+        font-size: clamp(4.2rem, 17vw, 17rem);
+        line-height: 0.8;
+        margin: 0 0 -0.16em -0.04em;
+        position: relative;
+        z-index: 2;
+        mix-blend-mode: multiply;
+        animation: rise 1.1s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+      }
+      .open h1 em { font-style: normal; color: var(--clay); }
+      .compare {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        background: #111;
+        animation: rise 1.3s 0.15s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+      }
+      .compare img { position: absolute; inset: 0; height: 100%; object-fit: cover; }
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+        border-bottom: 1px solid var(--line);
+      }
+      .facts div { padding: 1.4rem 0; border-top: 1px solid var(--line); }
+      .facts b { display: block; font: 400 clamp(2rem, 4vw, 3.2rem)/1 "Gloock", serif; }
+
+      section { padding: clamp(4rem, 9vw, 9rem) var(--pad) 0; }
+      .lede { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: end; }
+      .lede h2 { font-size: clamp(2.4rem, 6vw, 5.4rem); line-height: 0.95; }
+      .lede p { max-width: 34rem; margin: 0; color: var(--soft); }
+      .lede .mono { color: var(--clay); display: block; margin-bottom: 1rem; }
+
+      /* ---- plates: an uneven 12-column sheet */
+      .plates { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(0.8rem, 2vw, 2rem); margin-top: clamp(2rem, 5vw, 4.5rem); }
+      figure { margin: 0; grid-column: span 6; }
+      figure.wide { grid-column: span 12; }
+      figure.big { grid-column: span 8; }
+      figure.small { grid-column: span 4; align-self: end; }
+      figure.drop { margin-top: clamp(0rem, 6vw, 6rem); }
+      figure button { all: unset; display: block; width: 100%; cursor: zoom-in; overflow: hidden; background: #ddd6c8; }
+      figure button:focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; }
+      figure img { aspect-ratio: 16 / 10; object-fit: cover; transition: scale 0.9s cubic-bezier(0.2, 0.7, 0.1, 1); }
+      figure button:hover img { scale: 1.035; }
+      figcaption { display: flex; gap: 1rem; padding-top: 0.7rem; align-items: baseline; }
+      figcaption .mono { color: var(--clay); flex: none; }
+      figcaption span:last-child { color: var(--soft); font-size: 0.95rem; }
+      @supports (animation-timeline: view()) {
+        figure { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+      }
+      @keyframes rise { from { opacity: 0; translate: 0 2.2rem; } }
+
+      /* ---- drawings */
+      .drawings { background: var(--blue); color: #eaf3ff; margin-top: clamp(4rem, 9vw, 9rem); padding-bottom: clamp(3rem, 7vw, 7rem); }
+      .drawings .lede p { color: #eaf3ffb0; }
+      .drawings .lede .mono { color: #ffd9a0; }
+      .sheets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(0.8rem, 2vw, 2rem); margin-top: clamp(2rem, 5vw, 4.5rem); }
+      .sheets figure { grid-column: auto; }
+      .sheets figure.wide { grid-column: 1 / -1; }
+      .sheets figure button { background: none; }
+      .sheets img { aspect-ratio: auto; }
+      .drawings figcaption span:last-child { color: #eaf3ffb0; }
+      .drawings figcaption .mono { color: #ffd9a0; }
+      .drawings figcaption a { margin-left: auto; }
+
+      .finishes { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: clamp(2rem, 5vw, 4rem); }
+      .finishes div { background: var(--paper); padding: 1.3rem; }
+      .finishes i { display: block; height: 4.2rem; margin-bottom: 1rem; border: 1px solid var(--line); }
+      .finishes b { font-weight: 600; display: block; }
+      .finishes span { color: var(--soft); font-size: 0.92rem; }
+
+      footer { padding: clamp(4rem, 9vw, 8rem) var(--pad) 3rem; display: flex; flex-wrap: wrap; gap: 1rem 3rem; justify-content: space-between; color: var(--soft); font-size: 0.9rem; }
+      footer p { margin: 0; max-width: 40rem; }
+
+      dialog { border: 0; padding: 0; background: #0c0b0a; max-width: none; max-height: none; width: 100vw; height: 100dvh; }
+      dialog::backdrop { background: #0c0b0a; }
+      dialog img { width: 100%; height: 100%; object-fit: contain; }
+      dialog form { position: absolute; top: 1rem; right: 1rem; }
+      dialog button { font: 500 0.75rem "DM Mono", monospace; letter-spacing: 0.16em; background: var(--paper); border: 0; padding: 0.6rem 1rem; border-radius: 99px; cursor: pointer; }
+
+      @media (max-width: 760px) {
+        .lede { grid-template-columns: 1fr; }
+        figure, figure.big, figure.small { grid-column: span 12; }
+        .sheets { grid-template-columns: 1fr; }
+        figure.drop { margin-top: 0; }
+        header nav a:not(:first-child) { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <header class="mono">
+      <span>Domus — the new home</span>
+      <nav>
+        <a href="index.html">← Walk through in 3D</a>
+        <a href="#outside">Outside</a>
+        <a href="#ground">Ground floor</a>
+        <a href="#first">First floor</a>
+        <a href="#drawings">Drawings</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="open">
+        <h1>Dom<em>us</em></h1>
+        <div class="compare">
+          <img src="img/hero.jpg" alt="The house from the street by day: a white framed balcony cantilevered over a stone-clad ground floor." />
+        </div>
+        <div class="facts">
+          <div><b>4</b><span class="mono">Bedrooms, all en suite</span></div>
+          <div><b>293 m²</b><span class="mono">Gross, over two floors</span></div>
+          <div><b>9.6 × 15.5</b><span class="mono">Footprint in metres</span></div>
+          <div><b>7.25 m</b><span class="mono">To the roof edge</span></div>
+        </div>
+      </div>
+
+      <section id="outside">
+        <div class="lede">
+          <h2>A white frame held over stone</h2>
+          <p><span class="mono">01 — Outside</span>The first floor pushes forward as a deep rendered frame around the master balcony, floating over a ground floor wrapped in ribbed stone-effect courses. A full-height blade wall shelters the entrance porch, which stays open to both the street and the drive.</p>
+        </div>
+        <div class="plates">
+          <figure class="big"><button data-full="img/front.jpg"><img loading="lazy" src="img/front-s.jpg" alt="Street elevation square-on, showing the balcony frame, stone ground floor and porch." /></button><figcaption><span class="mono">Plate 1</span><span>Street elevation</span></figcaption></figure>
+          <figure class="small"><button data-full="img/entrance.jpg"><img loading="lazy" src="img/entrance-s.jpg" alt="Stepping slabs set in grey chippings leading to marble steps and the porch planters." /></button><figcaption><span class="mono">Plate 2</span><span>Slabs in granite chippings lead to the porch</span></figcaption></figure>
+          <figure class="small drop"><button data-full="img/garden.jpg"><img loading="lazy" src="img/garden-s.jpg" alt="The west side of the house from the lawn, with the first floor overhanging the stone wall." /></button><figcaption><span class="mono">Plate 3</span><span>Side lawn under the overhang</span></figcaption></figure>
+          <figure class="big"><button data-full="img/drive.jpg"><img loading="lazy" src="img/drive-s.jpg" alt="View from the drive showing the long east wall with its porch opening and slot windows." /></button><figcaption><span class="mono">Plate 4</span><span>From the drive: the east wall and porch opening</span></figcaption></figure>
+          <figure><button data-full="img/aerial.jpg"><img loading="lazy" src="img/aerial-s.jpg" alt="Aerial view of the house on its plot with lawn, boundary wall and paved drive." /></button><figcaption><span class="mono">Plate 6</span><span>The plot from above</span></figcaption></figure>
+          <figure class="wide"><button data-full="img/dusk.jpg"><img loading="lazy" src="img/dusk-s.jpg" alt="The house at dusk, lit from within, with warm soffit lights washing the stone courses." /></button><figcaption><span class="mono">Plate 6b</span><span>At dusk, lit from within</span></figcaption></figure>
+        </div>
+      </section>
+
+      <section id="ground">
+        <div class="lede">
+          <h2>One long room to live in</h2>
+          <p><span class="mono">02 — Ground floor</span>The pivot door opens straight into a living and dining room that runs most of the depth of the house: a media wall of warm timber between fluted black stone, trowelled gold plaster, and polished marble underfoot. The kitchen, the stair and a corridor to the Nsoroma suite sit behind.</p>
+        </div>
+        <div class="plates">
+          <figure class="wide"><button data-full="img/living.jpg"><img loading="lazy" src="img/living-s.jpg" alt="Living room with a curved cream sofa facing a timber and black stone media wall, full-height drapes beyond." /></button><figcaption><span class="mono">Plate 7</span><span>Living room towards the street</span></figcaption></figure>
+          <figure class="small"><button data-full="img/stair.jpg"><img loading="lazy" src="img/stair-s.jpg" alt="Marble stair with a brushed steel balustrade rising beside the entrance door." /></button><figcaption><span class="mono">Plate 8</span><span>Stair in white marble and brushed steel</span></figcaption></figure>
+          <figure class="big"><button data-full="img/living_back.jpg"><img loading="lazy" src="img/living_back-s.jpg" alt="Living room looking back to the dining table, entrance door and stair." /></button><figcaption><span class="mono">Plate 9</span><span>Looking back to the dining end and entrance</span></figcaption></figure>
+          <figure><button data-full="img/dining.jpg"><img loading="lazy" src="img/dining-s.jpg" alt="Dining table for six under a cluster of glass globe pendants." /></button><figcaption><span class="mono">Plate 10</span><span>Dining for six</span></figcaption></figure>
+          <figure class="drop"><button data-full="img/kitchen.jpg"><img loading="lazy" src="img/kitchen-s.jpg" alt="L-shaped kitchen with white gloss units, black worktop and marble splashback." /></button><figcaption><span class="mono">Plate 11</span><span>Kitchen</span></figcaption></figure>
+        </div>
+      </section>
+
+      <section id="first">
+        <div class="lede">
+          <h2>Upstairs, a second sitting room</h2>
+          <p><span class="mono">03 — First floor</span>The stair arrives in a family lounge with a coved ceiling. The Kente suite takes the street front, with its dressing nook, bathroom and the framed balcony; a short corridor leads to the Sankofa and Akoma suites at the back, each with a shower room.</p>
+        </div>
+        <div class="plates">
+          <figure class="big"><button data-full="img/lounge.jpg"><img loading="lazy" src="img/lounge-s.jpg" alt="Family lounge with a curved mustard sofa, walnut slats and a ring pendant under a coved ceiling." /></button><figcaption><span class="mono">Plate 12</span><span>Family lounge</span></figcaption></figure>
+          <figure class="small"><button data-full="img/bath.jpg"><img loading="lazy" src="img/bath-s.jpg" alt="Marble bathroom with a freestanding oval tub and floating vanity." /></button><figcaption><span class="mono">Plate 13</span><span>Kente bathroom</span></figcaption></figure>
+          <figure class="wide"><button data-full="img/master.jpg"><img loading="lazy" src="img/master-s.jpg" alt="Master bedroom with sheer curtains across the balcony doors and a fluted walnut media wall." /></button><figcaption><span class="mono">Plate 14</span><span>Kente suite, the master bedroom</span></figcaption></figure>
+          <figure><button data-full="img/bed2.jpg"><img loading="lazy" src="img/bed2-s.jpg" alt="Bedroom with olive green plaster walls and a grey channelled headboard." /></button><figcaption><span class="mono">Plate 15</span><span>Sankofa suite, in olive</span></figcaption></figure>
+          <figure class="drop"><button data-full="img/bed3.jpg"><img loading="lazy" src="img/bed3-s.jpg" alt="Bedroom with pale yellow plaster walls and drapes over the rear balcony door." /></button><figcaption><span class="mono">Plate 16</span><span>Akoma suite</span></figcaption></figure>
+        </div>
+      </section>
+
+      <section class="drawings" id="drawings">
+        <div class="lede">
+          <h2>Drawn to the millimetre</h2>
+          <p><span class="mono">04 — Drawings</span>The plans below are generated from the same walls, doors and windows as the 3D model, so every room size here is the one you see in the renders. Open a sheet to zoom, or download it as a vector file.</p>
+        </div>
+        <div class="sheets">
+          <figure><button data-full="blueprint/ground-floor.svg"><img loading="lazy" src="blueprint/ground-floor.svg" alt="Ground floor plan: living room, dining, kitchen, guest bedroom with en suite, WC, stair and entrance porch." /></button><figcaption><span class="mono">Sheet A</span><span>Ground floor</span><a class="mono" href="blueprint/ground-floor.svg" download>Download</a></figcaption></figure>
+          <figure><button data-full="blueprint/first-floor.svg"><img loading="lazy" src="blueprint/first-floor.svg" alt="First floor plan: family lounge, master suite with dressing room and bathroom, two further en suite bedrooms and two balconies." /></button><figcaption><span class="mono">Sheet B</span><span>First floor</span><a class="mono" href="blueprint/first-floor.svg" download>Download</a></figcaption></figure>
+          <figure class="wide"><button data-full="blueprint/street-elevation.svg"><img loading="lazy" src="blueprint/street-elevation.svg" alt="Street elevation drawing with floor and roof levels." /></button><figcaption><span class="mono">Sheet C</span><span>Street elevation</span><a class="mono" href="blueprint/street-elevation.svg" download>Download</a></figcaption></figure>
+          <figure><button data-full="img/plan_ground.jpg"><img loading="lazy" src="img/plan_ground-s.jpg" alt="Rendered ground floor seen from directly above with the floor above removed." /></button><figcaption><span class="mono">Sheet D</span><span>Ground floor, furnished, from above</span></figcaption></figure>
+          <figure><button data-full="img/plan_first.jpg"><img loading="lazy" src="img/plan_first-s.jpg" alt="Rendered first floor seen from directly above with the roof removed." /></button><figcaption><span class="mono">Sheet E</span><span>First floor, furnished, from above</span></figcaption></figure>
+        </div>
+      </section>
+
+      <section id="finishes">
+        <div class="lede">
+          <h2>What it is made of</h2>
+          <p><span class="mono">05 — Finishes</span>A short palette, repeated: white outside, warm and dark inside.</p>
+        </div>
+        <div class="finishes">
+          <div><i style="background: #efece4"></i><b>Textured white render</b><span>Upper walls, balcony frame, blade wall</span></div>
+          <div><i style="background: repeating-linear-gradient(#e9e5dc 0 22px, #cfcabf 22px 23px)"></i><b>Ribbed stone-effect courses</b><span>Ground floor, in seven 490 mm bands</span></div>
+          <div><i style="background: linear-gradient(90deg, #7a4329, #96563a, #70402a)"></i><b>Mahogany</b><span>Pivot entrance door, 1.5 m wide</span></div>
+          <div><i style="background: repeating-linear-gradient(90deg, #4a3020 0 9px, #1c1410 9px 14px)"></i><b>Fluted walnut</b><span>Media walls, doors and casings</span></div>
+          <div><i style="background: radial-gradient(circle at 30% 40%, #e3d4b2, #cdb689)"></i><b>Venetian plaster</b><span>Gold, cream, olive and navy feature walls</span></div>
+          <div><i style="background: linear-gradient(120deg, #f2f0eb 40%, #b9bbc0 42%, #f2f0eb 45% 70%, #c9cacd 71%, #f2f0eb 73%)"></i><b>Polished marble</b><span>Floors, stair, bathrooms and porch</span></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Every wall, fitting and piece of furniture was modelled from scratch in Blender and lit and rendered with the Cycles path tracer. Scanned surface textures, sky panoramas and the plants are CC0 assets from Poly Haven.</p>
+      <p class="mono">Design study · not for construction</p>
+    </footer>
+
+    <dialog id="viewer" aria-label="Enlarged image">
+      <img alt="" />
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <script>
+      const viewer = document.getElementById("viewer");
+      document.querySelectorAll("figure button").forEach((b) =>
+        b.addEventListener("click", () => {
+          const img = viewer.querySelector("img");
+          img.src = b.dataset.full;
+          img.alt = b.querySelector("img").alt;
+          viewer.showModal();
+        }),
+      );
+      viewer.addEventListener("click", (e) => e.target.tagName === "IMG" && viewer.close());
+    </script>
+  </body>
+</html>
